@@ -135,6 +135,22 @@ func TestGetList_KeepsThePage(t *testing.T) {
 	}
 }
 
+// The request says that it starts at offset 0, so its URL must say so too.
+func TestGetList_RefusesAnEndpointWithAPage(t *testing.T) {
+	t.Parallel()
+
+	page := must[ocpi230http.PageRequest](t)(ocpi230http.ParsePageRequest(
+		url.Values{"date_from": {"2019-01-28T12:00:00Z"}},
+	))
+	sent := must[ocpi230.GetList](t)(ocpi230.NewGetList(page))
+	address := must[types.URL](t)(types.NewURL(endpoint + "?offset=100"))
+
+	text, err := sent.URL(address)
+	if text != "" || !errors.Is(err, types.ErrInvalidValue) {
+		t.Errorf("got %q, %v", text, err)
+	}
+}
+
 func TestGetList_NeedsDateFrom(t *testing.T) {
 	t.Parallel()
 
